@@ -22,7 +22,8 @@ void ISR_tlacitko() {
 }
 
 void setup() {
-  //EEPROM.put(0, nulovaPozice); použije se jen jednou při prvním vastavení SD karty
+  //EEPROM.put(0, nulovaPozice); použije se jen jednou při prvním nastavení SD karty
+  dataBuffer.reserve(100); // Rezervuje 200 bajtů v RAM hned na začátku
   inicializaceSystemu();
   // Nastavení přerušení: pin 2, funkce, detekce pádu na LOW (stisk)
   attachInterrupt(digitalPinToInterrupt(PIN_TLACITKO), ISR_tlacitko, FALLING);

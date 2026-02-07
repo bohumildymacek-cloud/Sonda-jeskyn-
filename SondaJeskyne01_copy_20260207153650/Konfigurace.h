@@ -6,7 +6,7 @@
 #define PIN_TLACITKO           2
 #define PIN_BlueT_RX           3
 #define PIN_BlueT_TX           4
-#define PIN_MOSFET_SENSORS     5     // Spínání napájení pro Ultrazvuk a Teploměry
+#define PIN_MOSFET_SENSORS     5     // Gate pro čidla (ultrazvuk, teploměry...)
 #define PIN_TRIG               6     // Ultrazvuk Trig
 #define PIN_ECHO               7     // Ultrazvuk Echo
 #define PIN_DS18B20            8     // 1-Wire sběrnice
@@ -18,7 +18,7 @@
 #define PIN_RTC_RST           14     // RTC hodiny RST
 #define PIN_RTC_DAT           15     // RTC hodiny DAT
 #define PIN_RTC_CLK           16     // RTC hodiny CLK
-#define PIN_MOSFET_BlueT      A3     // gate Spínání napájení pro BlueT modul
+#define PIN_MOSFET_BlueT      A3     // Gate BlueTooth modul
 #define PIN_VODIVOST          A6     // Měření vodivosti
 #define PIN_BAT_METER         A7     // Měření napětí baterie (dělič 10k/10k)
   
