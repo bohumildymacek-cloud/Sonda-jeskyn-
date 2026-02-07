@@ -40,7 +40,7 @@ void loop() {
 // ROZHODOVACÍ LOGIKA (Manažer úloh)
   provedKompletniMereni(); 
   measurementCount++;
-  if (measurementCount >= 1) {  //patří 10
+  if (measurementCount >= 1) {  //patří 10 
     rutinaZapisSD();
     measurementCount = 0; // Vynuluj čítač po zápisu   
   } 
