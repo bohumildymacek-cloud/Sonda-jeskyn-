@@ -1,49 +1,74 @@
-#include "Konfigurace.h"
+#include <Wire.h>
+#include <SPI.h>
+#include <SD.h>
 #include <LowPower.h>
-#include <EEPROM.h>
+#include <DS1302.h>
+#include <SoftwareSerial.h>
+#include "Konfigurace.h"
 
-// Čítače a stavy
+// Globální proměnné
 int measurementCount = 0;
-String dataBuffer = ""; 
+String dataBuffer = "";
 int vysledekVzdalenost = 0;
-float teplotaVoda = 0;
-float teplotaVzduch = 0;
+float teplotaVoda = 0.0;
+float teplotaVzduch = 0.0;
 int vysledekVodivost = 0;
-float vysledekBaterie = 0;
-unsigned long nulovaPozice = 0; //pozice posledního čtení SD paměti
-bool sdKartaZaneprazdnena = false; 
+float vysledekBaterie = 0.0;
+volatile bool tlacitkoFlag = false;
 
-// volatile je nutné, aby proměnná fungovala uvnitř přerušení v reálném čase
-volatile bool tlacitkoFlag = false; 
+DS1302 rtc(PIN_RTC_RST, PIN_RTC_DAT, PIN_RTC_CLK);
 
-// Tato mini-funkce se spustí bleskově při stisku, i kdyby procesor spal
 void ISR_tlacitko() {
-  tlacitkoFlag = true; //Zde nastavujeme praporek
+  tlacitkoFlag = true;
 }
 
 void setup() {
-  //EEPROM.put(0, nulovaPozice); použije se jen jednou při prvním nastavení SD karty
-  dataBuffer.reserve(100); // Rezervuje 200 bajtů v RAM hned na začátku
-  inicializaceSystemu();
-  // Nastavení přerušení: pin 2, funkce, detekce pádu na LOW (stisk)
+  Serial.begin(9600);
+  delay(1000); // Čas na stabilizaci měniče po zapnutí
+
+  // 1. NEJDŘÍVE HODINY - ale jen základ
+  rtc.halt(false);
+  rtc.writeProtect(true);
+
+  // 2. SILOVÉ ZAPNUTÍ SD KARTY
+  pinMode(PIN_MOSFET_SD, OUTPUT);
+  digitalWrite(PIN_MOSFET_SD, HIGH);
+  delay(500); 
+
+  // 3. INICIALIZACE SD
+  pinMode(PIN_SD_CS, OUTPUT);
+  if (SD.begin(PIN_SD_CS)) {
+    Serial.println(F("SD karta: OK"));
+  } else {
+    Serial.println(F("SD karta: CHYBA"));
+  }
+
+  // 4. TEPRVE TEĎ TLACITKO A ZBYTEK
+  pinMode(PIN_TLACITKO, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_TLACITKO), ISR_tlacitko, FALLING);
-  //nastavCasRTC(); //jen jednou při zapnutí hodin či výměně baterie v hodinách
-  overeniRTC(); //zaremovat slouží jen k testu hodin
+
+  Serial.println(F("Hardware inicializovan."));
+  // Zde vypíšeme čas až jako úplně poslední věc
+  Serial.println(rtc.getDateStr());
 }
 
+
 void loop() {
-  if (tlacitkoFlag) { //kontrola tlacitka
-    //pozadavekBlueT = true;
-    tlacitkoFlag = false; // Vynulovat příznak
+  // Pokud bylo stisknuto tlačítko, jdi do Bluetooth režimu
+  if (tlacitkoFlag) {
+    tlacitkoFlag = false;
     rutinaBlueT();
   }
 
-// ROZHODOVACÍ LOGIKA (Manažer úloh)
-  provedKompletniMereni(); 
+  // Měření
+  provedKompletniMereni();
+  
   measurementCount++;
-  if (measurementCount >= 1) {  //patří 10 
+  if (measurementCount >= 1) { //má být 19
     rutinaZapisSD();
-    measurementCount = 0; // Vynuluj čítač po zápisu   
-  } 
-  usniNaInterval(1); // 10 minut spánku 75
+    measurementCount = 0;
+  }
+
+  // Spánek (standardní interval bez odpojování pinů)
+  usniNaInterval(1); //75 je 10 minut
 }
