@@ -1,46 +1,46 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include "Konfigurace.h"
+#include <DS1302.h>
+
+#include <NewPing.h>
+void rutinaTeplota();
+void rutinaBaterie();
+void rutinaVodivost();
+void rutinaVzdalenost();
+extern NewPing sonar; // Toto vyřeší chybu 'sonar'
 
 // Inicializace čidel teploty na pinu definovaném v Konfigurace.h
 OneWire oneWire(PIN_DS18B20);
 DallasTemperature sensors(&oneWire);
 
+String datum = ""; 
+
 void provedKompletniMereni() {
-  // 1. Zapnutí napájení pro všechna čidla
-  digitalWrite(PIN_MOSFET_SENSORS, HIGH);
-  delay(200); // Čas na stabilizaci napětí pro ultrazvuk a čidla
-
-  // 2. Samotná měření
-  rutinaBaterie();
+  rutinaVzdalenost(); 
   rutinaTeplota();
-  rutinaVzdalenost();
-  rutinaVodivost();
-
-  // 3. Sestavení řádku dat pro dataBuffer
-  // Používáme String a oddělovače pro Excel (středník a čárka u desetinných čísel)
-  Time t = rtc.getTime();
+  rutinaVodivost(); 
+  rutinaBaterie(); 
   
-  // Pomocné proměnné pro rozklad float na celá čísla (obejití chyby %f)
+  Time t = rtc.getTime(); // SESTAVENÍ ČASU
+  //složíme jeden kompletní řádek do bufferu
+  // Místo dataBuffer += String... použijeme toto:
+  char radek[80]; // Pevný prostor pro jeden řádek
+  // Pomocné výpočty pro teplotu (např. 24.5 -> 24 a 5)
   int tVodaCela = (int)teplotaVoda;
   int tVodaDesetina = (int)(abs(teplotaVoda - tVodaCela) * 10);
   int tVzduchCela = (int)teplotaVzduch;
-  int tVzduchDesetina = (int)(abs(teplotaVzduch - tVzduchCela) * 10);
-  int batCela = (int)vysledekBaterie;
+  int tVzduchDesetina = (int)(abs(teplotaVzduch - tVzduchCela) * 10); 
+  int batCela = (int)vysledekBaterie; // Pomocný výpočet pro baterii (např. 3.95 -> 3 a 95)
   int batSetiny = (int)(abs(vysledekBaterie - batCela) * 100);
 
-  // Sestavení finálního řádku
-  dataBuffer += String(t.year) + "-" + String(t.mon) + "-" + String(t.date) + " " + String(t.hour) + ":" + String(t.min) + "; ";
-  dataBuffer += String(vysledekVzdalenost) + "; ";
-  dataBuffer += String(tVodaCela) + "," + String(tVodaDesetina) + "; ";
-  dataBuffer += String(tVzduchCela) + "," + String(tVzduchDesetina) + "; ";
-  dataBuffer += String(vysledekVodivost) + "; ";
-  dataBuffer += String(batCela) + "," + (batSetiny < 10 ? "0" : "") + String(batSetiny) + "\n";
-
-  // 4. Vypnutí napájení čidel (úspora)
-  digitalWrite(PIN_MOSFET_SENSORS, LOW);
-  
-  // Výpis do PC pro kontrolu
-  Serial.print(F("Mereny radek: "));
-  Serial.println(dataBuffer);
-}
+  // Finální zápis do řádku pomocí celých čísel (%d)
+  snprintf(radek, sizeof(radek), "%d-%d-%d %d:%d; %d; %d,%d; %d,%d; %d; %d,%02d\n", 
+          t.year, t.mon, t.date, t.hour, t.min, 
+          vysledekVzdalenost, 
+          tVodaCela, tVodaDesetina, 
+          tVzduchCela, tVzduchDesetina, 
+          vysledekVodivost, 
+          batCela, batSetiny);
+    dataBuffer += radek; 
+} 

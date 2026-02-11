@@ -1,2 +1,2 @@
-void rutinaVzdalLaser() {
-}  //
+/*void rutinaVzdalLaser() {
+}  /*/
