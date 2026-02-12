@@ -28,41 +28,31 @@ void ISR_tlacitko() { // Tato mini-funkce se spustí bleskově při stisku, i kd
 
 void setup() {
   Serial.begin(9600);
-  delay(1000);
-
-  inicializaceSystemu();
-  // Nastavení přerušení: pin 2, funkce, detekce pádu na LOW (stisk)
-  attachInterrupt(digitalPinToInterrupt(PIN_TLACITKO), ISR_tlacitko, FALLING);
-  //nastavCasRTC(); //jen jednou při zapnutí hodin či výměně baterie v hodinách
-
-  // Konfigurace pinu pro MOSFET
- // pinMode(PIN_MOSFET_SENSORS, OUTPUT);
+  inicializaceSystemu(); // Tady se nastaví piny a SD.begin
   
-  /*/ NEJDŘÍVE HODINY - ale jen základ
-  rtc.halt(false);
-  rtc.writeProtect(true);
-
-  // SILOVÉ ZAPNUTÍ SD KARTY
-  pinMode(PIN_MOSFET_SD, OUTPUT);
+  // LOGOVÁNÍ RESTARTU
   digitalWrite(PIN_MOSFET_SD, HIGH);
-  delay(500); 
-
-  // INICIALIZACE SD
-  pinMode(PIN_SD_CS, OUTPUT);
+  delay(1000); 
   if (SD.begin(PIN_SD_CS)) {
-    Serial.println(F("SD karta: OK"));
-  } else {
-    Serial.println(F("SD karta: CHYBA"));
+    File logFile = SD.open("bootlog.txt", FILE_WRITE);
+    if (logFile) {
+      logFile.println(F("--- HARDWAROVY RESTART SYSTEMU ---"));
+      logFile.print(F("Cas: "));
+      logFile.print(rtc.getDateStr()); logFile.print(F(" "));
+      logFile.println(rtc.getTimeStr());
+      logFile.close();
+    }
   }
+  digitalWrite(PIN_MOSFET_SD, LOW);
 
-  // TEPRVE TEĎ TLACITKO A ZBYTEK
+// AKTIVACE TLAČÍTKA - Zásadní pro probuzení k Bluetooth
   pinMode(PIN_TLACITKO, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_TLACITKO), ISR_tlacitko, FALLING);
-  */
-  Serial.println(F("Hardware inicializovan."));
-  // Zde vypíšeme čas až jako úplně poslední věc
-  Serial.println(rtc.getDateStr());
+  nastavCas(2026,2,12,17,50,0);
+  Serial.println(F("Sonda pripravena k provozu."));
 }
+
+
 
 void loop() {
   // Pokud bylo stisknuto tlačítko, jdi do Bluetooth režimu
@@ -84,5 +74,5 @@ void loop() {
   }
  
   // Spánek (standardní interval bez odpojování pinů)
-  usniNaInterval(1); //75 je 10 minut
+  usniNaInterval(3); //75 je 10 minut
 }

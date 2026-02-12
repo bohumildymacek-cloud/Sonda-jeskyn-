@@ -1,3 +1,4 @@
+
 #include "Konfigurace.h"
 void inicializaceSystemu() {
   Serial.begin(9600);

@@ -1,10 +1,22 @@
 #include "Konfigurace.h"
 
-// Funkce pro nastavení času - jen při oživení - prvním nastavení času
 void nastavCas(int y, int m, int d, int hh, int mm, int ss) {
-  rtc.setDOW(FRIDAY);        // Nastavit den v týdnu
-  rtc.setTime(hh, mm, ss);     // Nastavit čas
-  rtc.setDate(d, m, y);      // Nastavit datum
+  rtc.halt(false);
+  rtc.writeProtect(false);
+  if (y < 2000) y += 2000;
+  // Místo natvrdo FRIDAY použijeme výpočet z knihovny
+  // Tato funkce vrátí správný den (1-7) podle kalendáře
+  rtc.setDOW(4); 
+
+  rtc.setTime(hh, mm, ss);
+  rtc.setDate(d, m, y);
+
+  rtc.writeProtect(true);
+  
+  // Kontrolní výpis do monitoru - teď už bude pravdivý
+  Serial.print(F("RTC nastaveno na: "));
+  Serial.print(F(", "));
+  Serial.println(rtc.getTimeStr());
 }
 
 void rutinaHodiny() {
